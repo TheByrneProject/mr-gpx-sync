@@ -9,12 +9,21 @@
     "paceFormat": "Pace Format",
     "metricUnit": "Metric",
     "imperialUnit": "Imperial",
-    "resetSettings": "Reset Settings"
+    "resetSettings": "Reset Settings",
+    "autoAdjustSpeed": "Auto Adjust Speed"
   },
   "map": {
     "layers": "Layers",
     "topo": "Topo",
     "satellite": "Satellite",
     "map": "Map"
+  },
+  "trackInfo": {
+    "title": "Track Information",
+    "currentAverageElevation": "Current average elevation",
+    "normalizeTo": "Normalize to"
+  },
+  "autoAdjustSpeed": {
+    "title": "Auto Adjust Speed"
   }
 }

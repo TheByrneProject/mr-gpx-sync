@@ -1,11 +1,11 @@
-import {ChangeDetectorRef, Component, HostBinding} from '@angular/core';
+import {ChangeDetectorRef, Component, HostBinding, OnInit, OnDestroy, effect} from '@angular/core';
 import { Router } from '@angular/router';
 import { FaIconComponent, FaIconLibrary } from '@fortawesome/angular-fontawesome';
-import {timer} from 'rxjs';
+import {timer, Subscription} from 'rxjs';
 import { fas } from '@fortawesome/free-solid-svg-icons';
 import { far } from '@fortawesome/free-regular-svg-icons';
 import { InfoWindowComponent, MrGpxSyncMenuBar, MrGpxSyncService, MrGpxSyncD3Map, MrGpxSyncChartWindow, MrGpxSyncMapTypeWindow, MrGpxSyncVideoOverlay, Settings,
-  TrackEvent, DraggableDirective, TrackInfoWindowComponent, Undo } from 'mr-gpx-sync';
+  TrackEvent, DraggableDirective, TrackInfoWindowComponent, Undo, AutoAdjustSpeedWindowComponent } from 'mr-gpx-sync';
 import {NzPopoverDirective} from 'ng-zorro-antd/popover';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {HttpClient} from '@angular/common/http';
@@ -13,13 +13,13 @@ import {HttpClient} from '@angular/common/http';
 @Component({
   selector: 'mr-gpx-sync-app',
   standalone: true,
-  imports: [MrGpxSyncMenuBar, MrGpxSyncD3Map, MrGpxSyncChartWindow, MrGpxSyncVideoOverlay, FaIconComponent, MrGpxSyncMapTypeWindow, DraggableDirective, InfoWindowComponent, TrackInfoWindowComponent, NzPopoverDirective, TranslatePipe],
+  imports: [MrGpxSyncMenuBar, MrGpxSyncD3Map, MrGpxSyncChartWindow, MrGpxSyncVideoOverlay, FaIconComponent, MrGpxSyncMapTypeWindow, DraggableDirective, InfoWindowComponent, TrackInfoWindowComponent, NzPopoverDirective, TranslatePipe, AutoAdjustSpeedWindowComponent],
   template: `
     <mr-gpx-sync-menu-bar></mr-gpx-sync-menu-bar>
     <mr-gpx-sync-d3-map></mr-gpx-sync-d3-map>
     
     <div class="lang-window">
-      <img src="assets/icons/{{settings.lang}}.svg" width="32" height="32" alt="" nz-popover [nzPopoverContent]="langMenu" nzPopoverPlacement="top" />
+      <img src="assets/icons/{{settings.lang}}.svg" width="32" height="32" alt="" nz-popover [nzPopoverContent]="langMenu" nzPopoverPlacement="bottomRight" />
       
       <ng-template #langMenu>
         <div class="d-flex flex-column lang-menu">
@@ -39,6 +39,7 @@ import {HttpClient} from '@angular/common/http';
       <mr-gpx-sync-track-info-window class="white" style="top: 1rem; left: 50%; transform: translateX(-50%);"></mr-gpx-sync-track-info-window>
       <mr-gpx-sync-map-type-window style="top: 2rem; left: 4rem;"></mr-gpx-sync-map-type-window>
       <mr-gpx-sync-chart-window id="chartWindow" mrGpxSyncDraggable windowPosition="bottom-right" [style.bottom]="settings.windows.chartWindow.bottom" [style.right]="settings.windows.chartWindow.right"></mr-gpx-sync-chart-window>
+      <mr-gpx-sync-auto-adjust-speed-window></mr-gpx-sync-auto-adjust-speed-window>
       
       <div class="window" style="top: 1rem; right: 5rem;">
         <div class="window-content p-3 gap-3 flex-row flex-nowrap" style="border-radius: 1rem;">
@@ -61,15 +62,17 @@ import {HttpClient} from '@angular/common/http';
     }
   `
 })
-export class AppComponent {
+export class AppComponent implements OnInit, OnDestroy {
 
   @HostBinding('class') classes: string = 'outlet-row';
 
-  langs: string[] = ['en-US', 'en-EN', 'fr-FR'];
+  langs: string[] = ['en-US', 'en-EN', 'fr-FR', 'de-DE'];
 
   openedGpx: boolean = false;
   settings: Settings = new Settings();
   undo: Undo = new Undo();
+
+  private subscriptions: Subscription[] = [];
 
   constructor(private library: FaIconLibrary,
               private changeDetectorRef: ChangeDetectorRef,
@@ -80,20 +83,32 @@ export class AppComponent {
   }
 
   ngOnInit(): void {
-    this.mrGpxSyncService.settings$.subscribe((settings: Settings) => {
+    const settingsSub = this.mrGpxSyncService.settings$.subscribe((settings: Settings) => {
       this.settings = settings;
+      this.changeDetectorRef.markForCheck();
     });
-    this.mrGpxSyncService.track$.subscribe((event: TrackEvent) => {
-      this.openedGpx = !!event.track.loaded;
-    });
+    this.subscriptions.push(settingsSub);
 
-    this.mrGpxSyncService.error$.subscribe((error: any) => {
+    const trackSub = this.mrGpxSyncService.track$.subscribe((event: TrackEvent) => {
+      this.openedGpx = !!event.track.loaded;
+      this.changeDetectorRef.markForCheck();
+    });
+    this.subscriptions.push(trackSub);
+
+    const errorSub = this.mrGpxSyncService.error$.subscribe((error: any) => {
       console.error(error);
     });
+    this.subscriptions.push(errorSub);
 
-    this.mrGpxSyncService.undo$.subscribe((undo: Undo) => {
+    const undoSub = this.mrGpxSyncService.undo$.subscribe((undo: Undo) => {
       this.undo = undo;
+      this.changeDetectorRef.markForCheck();
     });
+    this.subscriptions.push(undoSub);
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.forEach(sub => sub.unsubscribe());
   }
 
   openGpx(file: boolean, appendMode?: string): void {

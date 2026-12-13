@@ -9,12 +9,21 @@
     "paceFormat": "Format du rythme",
     "metricUnit": "Unité métrique",
     "imperialUnit": "Unité impériale",
-    "resetSettings": "Réinitialiser les paramètres"
+    "resetSettings": "Réinitialiser les paramètres",
+    "autoAdjustSpeed": "Ajuster automatiquement la vitesse"
   },
   "map": {
     "layers": "Couches",
     "topo": "Topo",
     "satellite": "Satellite",
     "map": "Carte"
+  },
+  "trackInfo": {
+    "title": "Informations sur la piste",
+    "currentAverageElevation": "Élévation moyenne actuelle",
+    "normalizeTo": "Normaliser à"
+  },
+  "autoAdjustSpeed": {
+    "title": "Ajuster automatiquement la vitesse"
   }
 }
